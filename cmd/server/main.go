@@ -6,14 +6,19 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/arctik12/featureflags/internal/config"
 	"github.com/arctik12/featureflags/internal/flag"
 	"github.com/arctik12/featureflags/internal/httpapi"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal(err)
+	}
 
-	pool, err := pgxpool.New(context.Background(), "postgres://featureflags:featureflags@localhost:5432/featureflags?sslmode=disable")
+	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
 	defer pool.Close()
 	if err != nil {
 		log.Fatal(err)
@@ -29,8 +34,7 @@ func main() {
 	handler := httpapi.NewHandler(service)
 	router := httpapi.NewRouter(handler)
 
-	port := ":8080"
-	srv := http.Server{Addr: port, Handler: router}
-	fmt.Println(fmt.Sprintf("Starting server at port%s", port))
+	srv := http.Server{Addr: cfg.ServerAddress, Handler: router}
+	fmt.Println(fmt.Sprintf("Starting server at port%s", cfg.ServerAddress))
 	log.Fatal(srv.ListenAndServe())
 }
